@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a" id="meta-theme-color">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scorekeepers">
+<meta name="description" content="Card game scorekeepers for game night — Five Crowns, Wizard, and HiLo.">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/jpeg" href="./icons/five-crowns.jpg">
+<link rel="apple-touch-icon" href="./icons/five-crowns.jpg">
+<title>Game Night Scorekeepers</title>
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --bg: #0b111c;
+    --bg-grad: radial-gradient(circle at 50% -10%, #1d2d4a 0%, #0b111c 65%);
+    --surface: #131c2c;
+    --surface-hover: #1a263b;
+    --border: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.24);
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #f0b949;
+    --accent-soft: rgba(240, 185, 73, 0.14);
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    --radius: 22px;
+  }
+
+  html[data-theme="light"] {
+    --bg: #f4f5f7;
+    --bg-grad: radial-gradient(circle at 50% -10%, #ffffff 0%, #eef0f4 75%);
+    --surface: #ffffff;
+    --surface-hover: #f9fafb;
+    --border: rgba(15, 23, 42, 0.10);
+    --border-strong: rgba(15, 23, 42, 0.20);
+    --text: #0f172a;
+    --text-muted: #526074;
+    --accent: #b47c12;
+    --accent-soft: rgba(180, 124, 18, 0.12);
+    --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: var(--font);
+    background: var(--bg);
+    background-image: var(--bg-grad);
+    background-attachment: fixed;
+    color: var(--text);
+    line-height: 1.45;
+  }
+
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 20px 18px 48px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .title-group h1 {
+    margin: 0;
+    font-size: clamp(1.55rem, 4vw, 2.15rem);
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+
+  .title-group p {
+    margin: 6px 0 0;
+    font-size: 0.94rem;
+    color: var(--text-muted);
+  }
+
+  .theme-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .theme-btn:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+
+  .tiles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 18px;
+  }
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .tile:hover {
+    transform: translateY(-4px);
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+  }
+
+  .tile:active {
+    transform: translateY(-1px) scale(0.99);
+  }
+
+  .tile-icon {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #101827;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+
+  .tile-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .tile-name {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .tile-meta {
+    margin: 0 0 12px;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    flex: 1;
+  }
+
+  .tile-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .badge {
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    letter-spacing: 0.02em;
+  }
+
+  .badge-ext {
+    background: rgba(96, 165, 250, 0.14);
+    color: #60a5fa;
+  }
+
+  .open-label {
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .footer {
+    margin-top: auto;
+    padding-top: 32px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div class="title-group">
+      <h1>Scorekeepers</h1>
+      <p>Tap a game to start keeping score on your phone or tablet.</p>
+    </div>
+    <button type="button" class="theme-btn" id="btn-theme" aria-label="Toggle dark or light theme">
+      <svg id="icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+      </svg>
+      <svg id="icon-moon" class="hidden" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+  </header>
+
+  <main class="tiles-grid">
+    <a class="tile" href="./five-crowns.html">
+      <div class="tile-icon">
+        <img src="./icons/five-crowns.jpg" alt="Five Crowns icon">
+      </div>
+      <h2 class="tile-name">Five Crowns</h2>
+      <p class="tile-meta">11 rounds (3s through Kings wild) with built-in card point helper. Lowest score wins.</p>
+      <div class="tile-footer">
+        <span class="badge">1–7 Players · Offline</span>
+        <span class="open-label">Open →</span>
+      </div>
+    </a>
+
+    <a class="tile" href="./wizard.html">
+      <div class="tile-icon">
+        <img src="./icons/wizard.jpg" alt="Wizard icon">
+      </div>
+      <h2 class="tile-name">Wizard</h2>
+      <p class="tile-meta">60-card trick-taking scorekeeper with bid tracking, trump selector, and optional Hook rule.</p>
+      <div class="tile-footer">
+        <span class="badge">3–6 Players · Offline</span>
+        <span class="open-label">Open →</span>
+      </div>
+    </a>
+
+    <a class="tile" href="./hilo.html">
+      <div class="tile-icon">
+        <img src="./icons/hilo.jpg" alt="HiLo icon">
+      </div>
+      <h2 class="tile-name">HiLo</h2>
+      <p class="tile-meta">56-card Rook scorekeeper with 19-round sequence, dealer hook rule, and trick counter.</p>
+      <div class="tile-footer">
+        <span class="badge">4–12 Players · Offline</span>
+        <span class="open-label">Open →</span>
+      </div>
+    </a>
+  </main>
+
+  <footer class="footer">
+    Tip: On Android Chrome, tap <strong>⋮ → Add to Home screen</strong> to install this hub like an app.
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const KEY = 'scorekeepers_hub_theme_v1';
+  let theme = 'dark';
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved === 'light' || saved === 'dark') theme = saved;
+  } catch {}
+
+  function apply() {
+    document.documentElement.setAttribute('data-theme', theme);
+    const meta = document.getElementById('meta-theme-color');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f172a' : '#f4f5f7');
+    document.getElementById('icon-sun').classList.toggle('hidden', theme === 'light');
+    document.getElementById('icon-moon').classList.toggle('hidden', theme === 'dark');
+  }
+
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(KEY, theme); } catch {}
+    apply();
+  });
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  apply();
+})();
+</script>
+</body>
+</html>
