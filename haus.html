@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#141326" id="meta-theme-color">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Haus">
+<meta name="description" content="Offline-ready, touch-friendly scorekeeper for the 4-player team card game Haus.">
+<title>Haus — Card Game Scorekeeper</title>
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Deep indigo + gold + crimson theme matching Haus icon */
+    --bg: #11101f;
+    --bg-felt: radial-gradient(circle at 50% 0%, #221f40 0%, #11101f 72%);
+    --surface: #1a1830;
+    --surface-2: #232140;
+    --surface-3: #2e2b52;
+    --border: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --text: #f5f4fb;
+    --text-muted: #aaa6c4;
+    --text-dim: #757191;
+
+    --accent: #e9c154;
+    --accent-hover: #f3d06d;
+    --accent-ink: #1b1605;
+    --accent-soft: rgba(233, 193, 84, 0.16);
+
+    --good: #34d399;
+    --good-soft: rgba(52, 211, 153, 0.16);
+    --bad: #fb7185;
+    --bad-soft: rgba(251, 113, 133, 0.16);
+    --info: #818cf8;
+    --info-soft: rgba(129, 140, 248, 0.16);
+
+    --team-a: #f59e0b;
+    --team-b: #60a5fa;
+    --suit-red: #f87171;
+    --suit-dark: #e2e8f0;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+    --radius: 16px;
+  }
+
+  html[data-theme="light"] {
+    --bg: #f3f2f8;
+    --bg-felt: radial-gradient(circle at 50% 0%, #ffffff 0%, #eceaf5 75%);
+    --surface: #ffffff;
+    --surface-2: #f5f4fa;
+    --surface-3: #eae7f3;
+    --border: rgba(26, 24, 48, 0.12);
+    --border-strong: rgba(26, 24, 48, 0.24);
+    --text: #1a1830;
+    --text-muted: #585475;
+    --text-dim: #817d9c;
+
+    --accent: #9f7014;
+    --accent-hover: #835c0f;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(159, 112, 20, 0.12);
+
+    --good: #047857;
+    --good-soft: rgba(4, 120, 87, 0.12);
+    --bad: #be123c;
+    --bad-soft: rgba(190, 18, 60, 0.11);
+    --info: #4338ca;
+    --info-soft: rgba(67, 56, 202, 0.10);
+
+    --team-a: #b45309;
+    --team-b: #1d4ed8;
+    --suit-red: #c81e1e;
+    --suit-dark: #18222f;
+    --shadow: 0 8px 24px rgba(26, 24, 48, 0.08);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0; min-height: 100%; font-family: var(--font);
+    background: var(--bg); background-image: var(--bg-felt); background-attachment: fixed;
+    color: var(--text); line-height: 1.4; overflow-x: hidden;
+  }
+
+  button, input, textarea { font-family: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; touch-action: manipulation; }
+  a { color: inherit; text-decoration: none; }
+
+  .app-shell {
+    max-width: 1000px; margin: 0 auto; min-height: 100vh;
+    display: flex; flex-direction: column; padding-bottom: 92px;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-mark {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, #e9c154, #b8841b);
+    color: #1b1605; display: grid; place-items: center; flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.28);
+  }
+  .brand-text { display: flex; flex-direction: column; min-width: 0; }
+  .brand-title { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .brand-sub { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 36px; min-width: 36px; padding: 0 10px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    font-size: 0.82rem; font-weight: 600;
+  }
+  .icon-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .icon-btn .btn-label { display: none; }
+  @media (min-width: 560px) { .icon-btn .btn-label { display: inline; } }
+
+  /* Tabs */
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 16px 6px; }
+  .tab-btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 42px;
+    border-radius: 12px; font-size: 0.88rem; font-weight: 700; color: var(--text-muted);
+    background: var(--surface); border: 1px solid var(--border); transition: all 0.15s ease;
+  }
+  .tab-btn.active { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .tab-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  main { padding: 10px 16px 24px; flex: 1; }
+  .view { display: none; animation: fadeIn 0.18s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 14px; }
+  .card-title { margin: 0 0 4px; font-size: 1.02rem; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-desc { margin: 0 0 14px; font-size: 0.85rem; color: var(--text-muted); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 46px; padding: 0 18px; border-radius: 12px; font-size: 0.92rem; font-weight: 700;
+    transition: background 0.15s, transform 0.08s, opacity 0.15s;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-secondary { background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); }
+  .btn-danger { background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent); color: var(--bad); }
+  .btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.82rem; border-radius: 10px; }
+  .btn-full { width: 100%; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+  /* Setup */
+  .setup-grid { display: grid; gap: 14px; }
+  @media (min-width: 780px) { .setup-grid { grid-template-columns: 1.25fr 1fr; align-items: start; } }
+
+  .team-box {
+    padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .team-box.team-a { border-left: 4px solid var(--team-a); }
+  .team-box.team-b { border-left: 4px solid var(--team-b); }
+  .team-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; }
+
+  .field-row { display: grid; gap: 8px; }
+  @media (min-width: 480px) { .field-row.two { grid-template-columns: 1fr 1fr; } }
+
+  .text-input {
+    width: 100%; min-width: 0; height: 42px; padding: 0 12px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border-strong); font-size: 0.94rem; outline: none;
+  }
+  .text-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .dealer-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+  .choice-pill {
+    min-height: 42px; padding: 6px 10px; border-radius: 10px; background: var(--surface-2);
+    border: 1px solid var(--border); font-size: 0.86rem; font-weight: 700; color: var(--text-muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
+  }
+  .choice-pill small { font-size: 0.68rem; font-weight: 600; opacity: 0.85; }
+  .choice-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+
+  .rules-box {
+    padding: 12px 14px; border-radius: 12px; background: var(--surface-2);
+    border: 1px solid var(--border); font-size: 0.82rem; color: var(--text-muted);
+  }
+  .rules-box ul { margin: 6px 0 0; padding-left: 18px; }
+  .rules-box li + li { margin-top: 4px; }
+
+  /* Scoreboard Hero on Play View */
+  .scoreboard-hero {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+  }
+  .team-score-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; box-shadow: var(--shadow); text-align: center;
+  }
+  .team-score-card.team-a { border-top: 4px solid var(--team-a); }
+  .team-score-card.team-b { border-top: 4px solid var(--team-b); }
+  .team-score-card.leading { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+  .tsc-name { font-size: 0.86rem; font-weight: 800; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tsc-players { font-size: 0.72rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .tsc-val { font-size: 2.1rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  .tsc-delta { font-size: 0.76rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  .delta-good { color: var(--good); }
+  .delta-bad { color: var(--bad); }
+
+  /* Round meta bar */
+  .round-banner {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .round-heading { margin: 0; font-size: 1.2rem; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .round-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 0.79rem; }
+  .meta-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); font-weight: 600;
+  }
+  .meta-chip strong { color: var(--text); }
+  .meta-chip.timer-chip { background: var(--info-soft); border-color: color-mix(in srgb, var(--info) 40%, transparent); color: var(--info); font-variant-numeric: tabular-nums; }
+  .meta-chip.timer-chip strong { color: var(--info); }
+
+  .edit-banner {
+    margin-bottom: 12px; padding: 10px 14px; border-radius: 12px;
+    background: var(--info-soft); border: 1px solid color-mix(in srgb, var(--info) 45%, transparent);
+    color: var(--info); display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 0.85rem; font-weight: 600;
+  }
+
+  .winner-banner {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 95%, var(--surface)), var(--surface));
+    border: 2px solid var(--accent); border-radius: var(--radius); padding: 18px 16px; margin-bottom: 14px; text-align: center; box-shadow: var(--shadow);
+  }
+  .winner-banner h2 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 900; color: var(--accent); }
+  .winner-banner p { margin: 0 0 14px; font-size: 0.92rem; color: var(--text-muted); }
+
+  /* Hand Entry Controls */
+  .section-label {
+    font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-muted); margin: 0 0 8px;
+  }
+
+  .bidder-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+  @media (min-width: 600px) { .bidder-grid { grid-template-columns: repeat(4, 1fr); } }
+
+  .bid-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .bid-btn {
+    min-width: 52px; height: 46px; padding: 0 14px; border-radius: 12px;
+    background: var(--surface-2); border: 1px solid var(--border-strong);
+    font-size: 0.96rem; font-weight: 800; color: var(--text);
+  }
+  .bid-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .bid-btn.special.active { background: var(--bad); color: #ffffff; border-color: var(--bad); }
+
+  .double-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .double-row.disabled { opacity: 0.45; }
+  .double-info strong { display: block; font-size: 0.9rem; }
+  .double-info span { display: block; font-size: 0.78rem; color: var(--text-muted); }
+
+  .switch { position: relative; width: 50px; height: 28px; flex-shrink: 0; display: inline-block; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border-strong); cursor: pointer; transition: background 0.18s; }
+  .slider::before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; top: 3px; border-radius: 50%; background: var(--text); transition: transform 0.18s; }
+  .switch input:checked + .slider { background: var(--bad); border-color: var(--bad); }
+  .switch input:checked + .slider::before { transform: translateX(22px); background: #fff; }
+  .switch input:disabled + .slider { cursor: not-allowed; }
+
+  .trump-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .trump-btn {
+    display: inline-flex; align-items: center; gap: 5px; height: 38px; padding: 0 12px;
+    border-radius: 999px; font-size: 0.84rem; font-weight: 700; background: var(--surface-2);
+    border: 1px solid var(--border); color: var(--text-muted);
+  }
+  .trump-btn.active { background: var(--surface-3); border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .suit-red { color: var(--suit-red); }
+  .suit-dark { color: var(--suit-dark); }
+
+  .tricks-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-bottom: 10px; }
+  .trick-btn {
+    height: 44px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 0.95rem; font-weight: 800; color: var(--text-muted);
+  }
+  .trick-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .trick-btn.make-mark { box-shadow: inset 0 -3px 0 var(--good); }
+
+  .outcome-preview {
+    padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    font-size: 0.86rem; font-weight: 700;
+  }
+
+  /* Dock */
+  .action-dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+    background: color-mix(in srgb, var(--bg) 93%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border); padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .action-dock-inner { max-width: 1000px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .dock-status-main { font-size: 0.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .dock-status-sub { font-size: 0.76rem; color: var(--text-muted); }
+
+  /* Scorecard Table */
+  .table-scroll { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+  table.score-table { width: 100%; border-collapse: collapse; min-width: 520px; font-size: 0.84rem; }
+  .score-table th, .score-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: center; vertical-align: middle; }
+  .score-table thead th { background: var(--surface-2); font-weight: 800; font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+  .score-table tbody tr { cursor: pointer; }
+  .score-table tbody tr:hover td { background: var(--surface-2); }
+  .cell-total { font-size: 0.98rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .cell-sub { font-size: 0.72rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .round-time { display: block; font-size: 0.68rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+  .badge { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 7px; border-radius: 6px; background: var(--surface-3); color: var(--text); }
+
+  /* Modal */
+  .modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .modal-head h3 { margin: 0; font-size: 1.08rem; font-weight: 800; }
+  .modal-section + .modal-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .modal-section h4 { margin: 0 0 6px; font-size: 0.88rem; font-weight: 800; }
+  .modal-section p { margin: 0 0 10px; font-size: 0.82rem; color: var(--text-muted); }
+  .code-box { width: 100%; min-height: 78px; padding: 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border-strong); font-family: var(--mono); font-size: 0.75rem; resize: vertical; }
+  .mini-btn { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(16px);
+    background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px;
+    font-size: 0.84rem; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s; z-index: 100; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20h14V9.5"/>
+          <path d="M9.5 20v-6h5v6"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">Haus</div>
+        <div class="brand-sub" id="header-sub">4-Player Team Scorekeeper</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a href="./index.html" class="icon-btn" aria-label="Back to all scorekeepers">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        <span class="btn-label">Games</span>
+      </a>
+      <button type="button" class="icon-btn" id="btn-transfer" aria-label="Transfer or backup game">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+          <polyline points="16 6 12 2 8 6"/>
+          <line x1="12" y1="2" x2="12" y2="15"/>
+        </svg>
+        <span class="btn-label">Transfer</span>
+      </button>
+      <button type="button" class="icon-btn" id="btn-theme" aria-label="Toggle theme">
+        <svg id="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg id="icon-moon" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Main navigation">
+    <button type="button" class="tab-btn" data-tab="setup" id="tab-setup">Setup</button>
+    <button type="button" class="tab-btn" data-tab="play" id="tab-play">Play</button>
+    <button type="button" class="tab-btn" data-tab="scorecard" id="tab-scorecard">Scorecard</button>
+  </nav>
+
+  <main>
+    <!-- SETUP -->
+    <section class="view" id="view-setup">
+      <div class="setup-grid">
+        <div class="card">
+          <h2 class="card-title">Teams &amp; Seating</h2>
+          <p class="card-desc">Partners sit across from each other: seats rotate 1 → 2 → 3 → 4 (Team 1 is seats 1 &amp; 3; Team 2 is seats 2 &amp; 4).</p>
+
+          <div class="team-box team-a">
+            <div class="team-label">Team 1 (Seats 1 &amp; 3)</div>
+            <input type="text" id="team-a-name" class="text-input" maxlength="20" placeholder="Team 1 name" style="margin-bottom:8px;">
+            <div class="field-row two">
+              <input type="text" id="player-0-name" class="text-input" maxlength="18" placeholder="Seat 1 player">
+              <input type="text" id="player-2-name" class="text-input" maxlength="18" placeholder="Seat 3 player">
+            </div>
+          </div>
+
+          <div class="team-box team-b">
+            <div class="team-label">Team 2 (Seats 2 &amp; 4)</div>
+            <input type="text" id="team-b-name" class="text-input" maxlength="20" placeholder="Team 2 name" style="margin-bottom:8px;">
+            <div class="field-row two">
+              <input type="text" id="player-1-name" class="text-input" maxlength="18" placeholder="Seat 2 player">
+              <input type="text" id="player-3-name" class="text-input" maxlength="18" placeholder="Seat 4 player">
+            </div>
+          </div>
+
+          <div class="section-label">Round 1 Dealer</div>
+          <div class="dealer-grid" id="setup-dealer-grid"></div>
+
+          <div class="btn-row" style="margin-top: 14px;">
+            <button type="button" class="btn btn-primary btn-full" id="btn-start-game">Start Game</button>
+            <button type="button" class="btn btn-secondary btn-full hidden" id="btn-resume-game">Resume Current Game</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Game Mode &amp; Rules</h2>
+          <p class="card-desc">Choose Normal (first to 62) or Tournament (4 rounds).</p>
+
+          <div class="mode-grid">
+            <button type="button" class="choice-pill" id="mode-normal" data-mode="normal">
+              <span>Normal</span>
+              <small>First to 62 pts</small>
+            </button>
+            <button type="button" class="choice-pill" id="mode-tournament" data-mode="tournament">
+              <span>Tournament</span>
+              <small>4 rounds total</small>
+            </button>
+          </div>
+
+          <div class="rules-box">
+            <strong>Scoring Rules (8 tricks per hand)</strong>
+            <ul>
+              <li><strong>Bids 4–8:</strong> Make your bid (or more) to earn <strong>+tricks taken</strong>. Fall short and go <strong>−bid</strong>.</li>
+              <li><strong>Ace Haus (12 pts):</strong> No trump, Aces high. Outbids 8. Take all 8 tricks for <strong>+12</strong>, else <strong>−12</strong>.</li>
+              <li><strong>Haus (16 pts):</strong> Outbids Ace Haus. Take all 8 tricks for <strong>+16</strong>, else <strong>−16</strong>.</li>
+              <li><strong>Dealer Double:</strong> Only the dealer may double Ace Haus (<strong>±24</strong>) or Haus (<strong>±32</strong>).</li>
+              <li><strong>Defending team:</strong> Always scores <strong>+1 point per trick</strong> they take.</li>
+            </ul>
+          </div>
+
+          <div class="btn-row" style="margin-top: 14px;">
+            <button type="button" class="btn btn-danger btn-sm btn-full" id="btn-reset-prompt">Reset Saved Game</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAY -->
+    <section class="view" id="view-play">
+      <div class="winner-banner hidden" id="winner-banner"></div>
+
+      <div class="scoreboard-hero" id="scoreboard-hero"></div>
+
+      <div class="edit-banner hidden" id="edit-banner">
+        <span id="edit-banner-text">Editing Round 1 — totals recalculate automatically.</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-edit">Done</button>
+      </div>
+
+      <div class="round-banner">
+        <h2 class="round-heading">
+          <span id="round-heading">Round 1</span>
+          <span class="badge" id="mode-badge">First to 62</span>
+        </h2>
+        <div class="round-meta" id="round-meta"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">1. Winning Bidder</div>
+        <div class="bidder-grid" id="bidder-grid"></div>
+
+        <div class="section-label">2. Winning Bid (min 4)</div>
+        <div class="bid-pills" id="bid-pills"></div>
+
+        <div class="double-row" id="double-row">
+          <div class="double-info">
+            <strong>Dealer Double</strong>
+            <span id="double-desc">Only available on Ace Haus or Regular Haus.</span>
+          </div>
+          <label class="switch" aria-label="Dealer double toggle">
+            <input type="checkbox" id="toggle-double">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="section-label">3. Trump Suit</div>
+        <div class="trump-row" id="trump-row"></div>
+
+        <div class="section-label" id="tricks-label">4. Tricks Taken by Bidding Team</div>
+        <div class="tricks-grid" id="tricks-grid"></div>
+
+        <div class="outcome-preview" id="outcome-preview"></div>
+      </div>
+    </section>
+
+    <!-- SCORECARD -->
+    <section class="view" id="view-scorecard">
+      <div class="scoreboard-hero" id="sc-scoreboard-hero"></div>
+
+      <div class="card">
+        <h2 class="card-title">
+          <span>Round History</span>
+          <span class="badge" id="sc-progress">0 rounds</span>
+        </h2>
+        <p class="card-desc">Tap any round row to edit the bid, trump, or tricks—all totals recalculate automatically.</p>
+        <div class="table-scroll">
+          <table class="score-table" id="score-table"></table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="action-dock hidden" id="action-dock">
+    <div class="action-dock-inner">
+      <div>
+        <div class="dock-status-main" id="dock-main">Save Round 1</div>
+        <div class="dock-status-sub" id="dock-sub">Ready</div>
+      </div>
+      <button type="button" class="btn btn-primary" id="dock-action-btn">Score Round 1</button>
+    </div>
+  </div>
+</div>
+
+<!-- Transfer Modal -->
+<div class="modal-backdrop" id="transfer-modal" role="dialog" aria-modal="true" aria-labelledby="transfer-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="transfer-title">Transfer &amp; Backup Game</h3>
+      <button type="button" class="mini-btn" data-close-modal="transfer-modal" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-section">
+      <h4>Export active game</h4>
+      <p>Copy the game code below or download a <code>.json</code> backup.</p>
+      <textarea class="code-box" id="export-code" readonly></textarea>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-copy-code">Copy Code</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-download-json">Download .json</button>
+      </div>
+    </div>
+    <div class="modal-section">
+      <h4>Import game</h4>
+      <textarea class="code-box" id="import-code" placeholder="Paste Haus game code here..."></textarea>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-import-code">Import Code</button>
+        <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+          Upload .json
+          <input type="file" id="import-file" accept=".json,application/json" style="display:none;">
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Modal -->
+<div class="modal-backdrop" id="reset-modal" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="reset-title">Start fresh?</h3>
+      <button type="button" class="mini-btn" data-close-modal="reset-modal" aria-label="Close">✕</button>
+    </div>
+    <p style="margin:0 0 14px; font-size:0.9rem; color:var(--text-muted);">
+      Clears all rounds and team scores for Haus. You can keep your team and player names.
+    </p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-secondary btn-sm" data-close-modal="reset-modal">Cancel</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-new-keep">New Game (Keep Names)</button>
+      <button type="button" class="btn btn-danger btn-sm" id="btn-confirm-clear-all">Clear Everything</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'haus_card_scorekeeper_v1';
+  const TRICKS_PER_HAND = 8;
+  const NORMAL_TARGET = 62;
+  const TOURNAMENT_ROUNDS = 4;
+
+  const BID_OPTIONS = [
+    { id: '4', label: '4', short: '4', value: 4, reqTricks: 4, special: false },
+    { id: '5', label: '5', short: '5', value: 5, reqTricks: 5, special: false },
+    { id: '6', label: '6', short: '6', value: 6, reqTricks: 6, special: false },
+    { id: '7', label: '7', short: '7', value: 7, reqTricks: 7, special: false },
+    { id: '8', label: '8', short: '8', value: 8, reqTricks: 8, special: false },
+    { id: 'ace_haus', label: 'Ace Haus (12)', short: 'Ace Haus', value: 12, reqTricks: 8, special: true },
+    { id: 'haus', label: 'Haus (16)', short: 'Haus', value: 16, reqTricks: 8, special: true }
+  ];
+
+  const TRUMP_OPTIONS = [
+    { id: 'spades', label: 'Spades', symbol: '♠', cls: 'suit-dark' },
+    { id: 'hearts', label: 'Hearts', symbol: '♥', cls: 'suit-red' },
+    { id: 'diamonds', label: 'Diamonds', symbol: '♦', cls: 'suit-red' },
+    { id: 'clubs', label: 'Clubs', symbol: '♣', cls: 'suit-dark' },
+    { id: 'none', label: 'No Trump', symbol: 'A', cls: '' }
+  ];
+
+  function createDraft() {
+    return {
+      bidderIdx: 1,
+      bidType: '4',
+      doubled: false,
+      trump: 'spades',
+      bidderTricks: 4
+    };
+  }
+
+  function createDefaultState() {
+    return {
+      theme: 'dark',
+      tab: 'setup',
+      mode: 'normal', // 'normal' | 'tournament'
+      teamNames: ['Team 1', 'Team 2'],
+      players: ['Player 1', 'Player 2', 'Player 3', 'Player 4'], // 0&2 = Team 0, 1&3 = Team 1
+      startingDealerIdx: 0,
+      gameStarted: false,
+      gameStartedAt: null,
+      gameEndedAt: null,
+      currentRoundStartedAt: null,
+      editingRoundIdx: null,
+      draft: createDraft(),
+      rounds: [] // [{ bidderIdx, bidType, doubled, trump, bidderTricks, durationMs }]
+    };
+  }
+
+  let state = loadState();
+  let toastTimer = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      return sanitizeState(JSON.parse(raw));
+    } catch { return createDefaultState(); }
+  }
+
+  function clampInt(val, min, max, fallback) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(n)));
+  }
+
+  function sanitizeDraft(d) {
+    const base = createDraft();
+    if (!d || typeof d !== 'object') return base;
+    base.bidderIdx = clampInt(d.bidderIdx, 0, 3, 1);
+    base.bidType = BID_OPTIONS.some(b => b.id === d.bidType) ? d.bidType : '4';
+    const isSpecial = base.bidType === 'ace_haus' || base.bidType === 'haus';
+    base.doubled = isSpecial ? Boolean(d.doubled) : false;
+    base.trump = base.bidType === 'ace_haus'
+      ? 'none'
+      : (TRUMP_OPTIONS.some(t => t.id === d.trump) ? d.trump : 'spades');
+    base.bidderTricks = clampInt(d.bidderTricks, 0, TRICKS_PER_HAND, 4);
+    return base;
+  }
+
+  function sanitizeState(raw) {
+    const base = createDefaultState();
+    if (!raw || typeof raw !== 'object') return base;
+    base.theme = raw.theme === 'light' ? 'light' : 'dark';
+    base.mode = raw.mode === 'tournament' ? 'tournament' : 'normal';
+    if (Array.isArray(raw.teamNames) && raw.teamNames.length >= 2) {
+      base.teamNames = [String(raw.teamNames[0] || 'Team 1').trim() || 'Team 1', String(raw.teamNames[1] || 'Team 2').trim() || 'Team 2'];
+    }
+    if (Array.isArray(raw.players) && raw.players.length >= 4) {
+      base.players = raw.players.slice(0, 4).map((n, i) => String(n || '').trim() || `Player ${i + 1}`);
+    }
+    base.startingDealerIdx = clampInt(raw.startingDealerIdx, 0, 3, 0);
+    base.gameStarted = Boolean(raw.gameStarted);
+    base.gameStartedAt = typeof raw.gameStartedAt === 'number' ? raw.gameStartedAt : null;
+    base.gameEndedAt = typeof raw.gameEndedAt === 'number' ? raw.gameEndedAt : null;
+    base.currentRoundStartedAt = typeof raw.currentRoundStartedAt === 'number' ? raw.currentRoundStartedAt : null;
+    base.rounds = Array.isArray(raw.rounds)
+      ? raw.rounds.map(r => ({
+          ...sanitizeDraft(r),
+          durationMs: (r && typeof r.durationMs === 'number' && r.durationMs >= 0) ? r.durationMs : null
+        }))
+      : [];
+    base.editingRoundIdx = (typeof raw.editingRoundIdx === 'number' && raw.editingRoundIdx >= 0 && raw.editingRoundIdx < base.rounds.length)
+      ? raw.editingRoundIdx
+      : null;
+    base.draft = sanitizeDraft(raw.draft);
+    base.tab = ['setup', 'play', 'scorecard'].includes(raw.tab) ? raw.tab : (base.gameStarted ? 'play' : 'setup');
+    if (base.tab !== 'setup' && !base.gameStarted) base.tab = 'setup';
+    return base;
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function formatDuration(ms) {
+    if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return '—';
+    const totalSec = Math.floor(ms / 1000);
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = v => String(v).padStart(2, '0');
+    return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`;
+  }
+
+  function getGameElapsedMs() {
+    if (!state.gameStartedAt) return null;
+    const end = state.gameEndedAt !== null ? state.gameEndedAt : Date.now();
+    return Math.max(0, end - state.gameStartedAt);
+  }
+
+  function getTeamOfPlayer(pIdx) {
+    return pIdx % 2; // 0 & 2 -> Team 0, 1 & 3 -> Team 1
+  }
+
+  function getDealerIdx(roundIdx) {
+    return (state.startingDealerIdx + roundIdx) % 4;
+  }
+
+  function getBidOption(bidType) {
+    return BID_OPTIONS.find(b => b.id === bidType) || BID_OPTIONS[0];
+  }
+
+  function scoreHand(round) {
+    const opt = getBidOption(round.bidType);
+    const bidderTeam = getTeamOfPlayer(round.bidderIdx);
+    const defTeam = 1 - bidderTeam;
+    const bidderTricks = clampInt(round.bidderTricks, 0, TRICKS_PER_HAND, 0);
+    const defTricks = TRICKS_PER_HAND - bidderTricks;
+    const isSpecial = opt.special;
+    const pointValue = isSpecial && round.doubled ? opt.value * 2 : opt.value;
+    const made = bidderTricks >= opt.reqTricks;
+
+    const deltas = [0, 0];
+    if (made) {
+      deltas[bidderTeam] = isSpecial ? pointValue : bidderTricks;
+    } else {
+      deltas[bidderTeam] = -pointValue;
+    }
+    deltas[defTeam] = defTricks;
+
+    return { bidderTeam, defTeam, bidderTricks, defTricks, made, pointValue, deltas, opt };
+  }
+
+  function computeTotals() {
+    const totals = [0, 0];
+    const history = state.rounds.map((r, i) => {
+      const res = scoreHand(r);
+      totals[0] += res.deltas[0];
+      totals[1] += res.deltas[1];
+      return { roundIdx: i, dealerIdx: getDealerIdx(i), round: r, res, running: [...totals] };
+    });
+
+    let gameOver = false;
+    let winnerTeam = null; // 0, 1, or 'tie'
+    if (state.mode === 'tournament') {
+      if (state.rounds.length >= TOURNAMENT_ROUNDS) {
+        gameOver = true;
+        if (totals[0] > totals[1]) winnerTeam = 0;
+        else if (totals[1] > totals[0]) winnerTeam = 1;
+        else winnerTeam = 'tie';
+      }
+    } else {
+      if (totals[0] >= NORMAL_TARGET || totals[1] >= NORMAL_TARGET) {
+        gameOver = true;
+        if (totals[0] > totals[1]) winnerTeam = 0;
+        else if (totals[1] > totals[0]) winnerTeam = 1;
+        else winnerTeam = 'tie';
+      }
+    }
+
+    return { totals, history, gameOver, winnerTeam };
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    const meta = document.getElementById('meta-theme-color');
+    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#141326' : '#f3f2f8');
+    document.getElementById('icon-sun').classList.toggle('hidden', state.theme === 'light');
+    document.getElementById('icon-moon').classList.toggle('hidden', state.theme === 'dark');
+  }
+
+  function render() {
+    applyTheme();
+    const sub = document.getElementById('header-sub');
+    if (state.gameStarted) {
+      const modeLbl = state.mode === 'tournament' ? `Tournament (${state.rounds.length}/${TOURNAMENT_ROUNDS})` : 'First to 62';
+      sub.textContent = `${modeLbl} · ${state.teamNames[0]} vs ${state.teamNames[1]}`;
+    } else {
+      sub.textContent = '4-Player Team Scorekeeper';
+    }
+
+    ['setup', 'play', 'scorecard'].forEach(t => {
+      const btn = document.getElementById(`tab-${t}`);
+      btn.classList.toggle('active', state.tab === t);
+      btn.disabled = (t !== 'setup' && !state.gameStarted);
+      document.getElementById(`view-${t}`).classList.toggle('active', state.tab === t);
+    });
+
+    document.getElementById('action-dock').classList.toggle('hidden', !(state.tab === 'play' && state.gameStarted));
+
+    if (state.tab === 'setup') renderSetup();
+    if (state.tab === 'play' && state.gameStarted) renderPlay();
+    if (state.tab === 'scorecard' && state.gameStarted) renderScorecard();
+  }
+
+  function renderSetup() {
+    document.getElementById('team-a-name').value = state.teamNames[0];
+    document.getElementById('team-b-name').value = state.teamNames[1];
+    for (let i = 0; i < 4; i++) {
+      document.getElementById(`player-${i}-name`).value = state.players[i];
+    }
+
+    document.getElementById('mode-normal').classList.toggle('active', state.mode === 'normal');
+    document.getElementById('mode-tournament').classList.toggle('active', state.mode === 'tournament');
+
+    const dg = document.getElementById('setup-dealer-grid');
+    dg.innerHTML = state.players.map((p, idx) => `
+      <button type="button" class="choice-pill ${state.startingDealerIdx === idx ? 'active' : ''}" data-dealer="${idx}">
+        <span>${escapeHtml(p)}</span>
+        <small>${escapeHtml(state.teamNames[getTeamOfPlayer(idx)])}</small>
+      </button>
+    `).join('');
+    dg.querySelectorAll('[data-dealer]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.startingDealerIdx = Number(btn.dataset.dealer);
+        saveState(); renderSetup();
+      });
+    });
+
+    document.getElementById('btn-start-game').textContent = state.gameStarted ? 'Start Over (New Game)' : 'Start Game';
+    document.getElementById('btn-resume-game').classList.toggle('hidden', !state.gameStarted);
+  }
+
+  function renderTeamHero(containerId, totals, extraDeltas = null) {
+    const el = document.getElementById(containerId);
+    const leading0 = totals[0] > totals[1];
+    const leading1 = totals[1] > totals[0];
+    el.innerHTML = [0, 1].map(t => {
+      const pNames = t === 0 ? `${state.players[0]} & ${state.players[2]}` : `${state.players[1]} & ${state.players[3]}`;
+      const dHtml = extraDeltas
+        ? `<div class="tsc-delta ${extraDeltas[t] >= 0 ? 'delta-good' : 'delta-bad'}">This hand: ${extraDeltas[t] >= 0 ? '+' : ''}${extraDeltas[t]}</div>`
+        : '';
+      return `
+        <div class="team-score-card ${t === 0 ? 'team-a' : 'team-b'} ${(t === 0 ? leading0 : leading1) ? 'leading' : ''}">
+          <div class="tsc-name">${escapeHtml(state.teamNames[t])}</div>
+          <div class="tsc-players">${escapeHtml(pNames)}</div>
+          <div class="tsc-val">${totals[t]}</div>
+          ${dHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderPlay() {
+    const data = computeTotals();
+    const isEditing = state.editingRoundIdx !== null;
+    const rIdx = isEditing ? state.editingRoundIdx : state.rounds.length;
+    const dealerIdx = getDealerIdx(rIdx);
+    const firstBidderIdx = (dealerIdx + 1) % 4;
+    const draft = state.draft;
+    const preview = scoreHand(draft);
+
+    // Winner banner
+    const wb = document.getElementById('winner-banner');
+    if (data.gameOver && !isEditing) {
+      const winText = data.winnerTeam === 'tie'
+        ? `Tie Game at ${data.totals[0]}!`
+        : `${escapeHtml(state.teamNames[data.winnerTeam])} Wins!`;
+      const elapsed = getGameElapsedMs();
+      wb.classList.remove('hidden');
+      wb.innerHTML = `
+        <h2>${winText}</h2>
+        <p>${escapeHtml(state.teamNames[0])} <strong>${data.totals[0]}</strong> – ${escapeHtml(state.teamNames[1])} <strong>${data.totals[1]}</strong> across ${state.rounds.length} round${state.rounds.length === 1 ? '' : 's'}${elapsed !== null ? ` in <strong>${formatDuration(elapsed)}</strong>` : ''}.</p>
+        <div class="btn-row" style="justify-content:center;">
+          <button type="button" class="btn btn-primary btn-sm" id="wb-sc">View Scorecard</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="wb-new">New Game</button>
+        </div>
+      `;
+      wb.querySelector('#wb-sc').addEventListener('click', () => { state.tab = 'scorecard'; saveState(); render(); });
+      wb.querySelector('#wb-new').addEventListener('click', () => openModal('reset-modal'));
+    } else {
+      wb.classList.add('hidden');
+    }
+
+    renderTeamHero('scoreboard-hero', data.totals, preview.deltas);
+
+    const eb = document.getElementById('edit-banner');
+    if (isEditing) {
+      eb.classList.remove('hidden');
+      document.getElementById('edit-banner-text').textContent = `Editing Round ${rIdx + 1} — totals recalculate automatically.`;
+    } else {
+      eb.classList.add('hidden');
+    }
+
+    document.getElementById('round-heading').textContent = state.mode === 'tournament'
+      ? `Round ${Math.min(rIdx + 1, TOURNAMENT_ROUNDS)} of ${TOURNAMENT_ROUNDS}`
+      : `Round ${rIdx + 1}`;
+    document.getElementById('mode-badge').textContent = state.mode === 'tournament' ? 'Tournament' : 'First to 62';
+
+    const elapsed = getGameElapsedMs();
+    document.getElementById('round-meta').innerHTML = `
+      <span class="meta-chip">Dealer: <strong>${escapeHtml(state.players[dealerIdx])}</strong></span>
+      <span class="meta-chip">First bid: <strong>${escapeHtml(state.players[firstBidderIdx])}</strong></span>
+      ${elapsed !== null ? `<span class="meta-chip timer-chip">⏱ <strong id="live-game-timer">${formatDuration(elapsed)}</strong></span>` : ''}
+    `;
+
+    // Bidder buttons
+    const bg = document.getElementById('bidder-grid');
+    bg.innerHTML = state.players.map((p, i) => `
+      <button type="button" class="choice-pill ${draft.bidderIdx === i ? 'active' : ''}" data-bidder="${i}">
+        <span>${escapeHtml(p)}</span>
+        <small>${escapeHtml(state.teamNames[getTeamOfPlayer(i)])}</small>
+      </button>
+    `).join('');
+    bg.querySelectorAll('[data-bidder]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        draft.bidderIdx = Number(btn.dataset.bidder);
+        saveState(); renderPlay();
+      });
+    });
+
+    // Bid pills
+    const bp = document.getElementById('bid-pills');
+    bp.innerHTML = BID_OPTIONS.map(b => `
+      <button type="button" class="bid-btn ${b.special ? 'special' : ''} ${draft.bidType === b.id ? 'active' : ''}" data-bid-type="${b.id}">${b.label}</button>
+    `).join('');
+    bp.querySelectorAll('[data-bid-type]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        draft.bidType = btn.dataset.bidType;
+        if (draft.bidType !== 'ace_haus' && draft.bidType !== 'haus') {
+          draft.doubled = false;
+        }
+        if (draft.bidType === 'ace_haus') {
+          draft.trump = 'none';
+        } else if (draft.trump === 'none') {
+          draft.trump = 'spades';
+        }
+        saveState(); renderPlay();
+      });
+    });
+
+    // Dealer double
+    const isSpecial = draft.bidType === 'ace_haus' || draft.bidType === 'haus';
+    const dRow = document.getElementById('double-row');
+    const dToggle = document.getElementById('toggle-double');
+    dRow.classList.toggle('disabled', !isSpecial);
+    dToggle.disabled = !isSpecial;
+    dToggle.checked = draft.doubled;
+    document.getElementById('double-desc').textContent = isSpecial
+      ? `${state.players[dealerIdx]} (dealer) doubles ${draft.bidType === 'ace_haus' ? 'Ace Haus to ±24' : 'Haus to ±32'}.`
+      : 'Only available on Ace Haus (12) or Haus (16).';
+
+    // Trump row
+    const tr = document.getElementById('trump-row');
+    tr.innerHTML = TRUMP_OPTIONS.map(t => `
+      <button type="button" class="trump-btn ${draft.trump === t.id ? 'active' : ''}" data-trump="${t.id}" ${(draft.bidType === 'ace_haus' && t.id !== 'none') ? 'disabled style="opacity:0.35;cursor:not-allowed;"' : ''}>
+        <span class="${t.cls}">${t.symbol}</span>
+        <span>${t.label}</span>
+      </button>
+    `).join('');
+    tr.querySelectorAll('[data-trump]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (draft.bidType === 'ace_haus' && btn.dataset.trump !== 'none') return;
+        draft.trump = btn.dataset.trump;
+        saveState(); renderPlay();
+      });
+    });
+
+    // Tricks taken by bidding team
+    const bTeamName = state.teamNames[preview.bidderTeam];
+    document.getElementById('tricks-label').textContent = `4. Tricks Taken by ${bTeamName} (Defenders get ${preview.defTricks})`;
+    const tg = document.getElementById('tricks-grid');
+    tg.innerHTML = Array.from({ length: TRICKS_PER_HAND + 1 }, (_, v) => `
+      <button type="button" class="trick-btn ${draft.bidderTricks === v ? 'active' : ''} ${v >= preview.opt.reqTricks ? 'make-mark' : ''}" data-tricks="${v}">${v}</button>
+    `).join('');
+    tg.querySelectorAll('[data-tricks]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        draft.bidderTricks = Number(btn.dataset.tricks);
+        saveState(); renderPlay();
+      });
+    });
+
+    // Outcome preview
+    const d0 = preview.deltas[0], d1 = preview.deltas[1];
+    document.getElementById('outcome-preview').innerHTML = `
+      <span class="${preview.made ? 'delta-good' : 'delta-bad'}">
+        ${preview.made ? `Made ${preview.opt.short}${draft.doubled ? ' (×2)' : ''}!` : `Set on ${preview.opt.short}${draft.doubled ? ' (×2)' : ''}!`}
+      </span>
+      <span>
+        ${escapeHtml(state.teamNames[0])}: <strong class="${d0 >= 0 ? 'delta-good' : 'delta-bad'}">${d0 >= 0 ? '+' : ''}${d0}</strong>
+        &nbsp;·&nbsp;
+        ${escapeHtml(state.teamNames[1])}: <strong class="${d1 >= 0 ? 'delta-good' : 'delta-bad'}">${d1 >= 0 ? '+' : ''}${d1}</strong>
+      </span>
+    `;
+
+    // Dock
+    const dockBtn = document.getElementById('dock-action-btn');
+    document.getElementById('dock-main').textContent = isEditing ? `Update Round ${rIdx + 1}` : `Round ${rIdx + 1} · ${preview.opt.short}${draft.doubled ? ' ×2' : ''}`;
+    document.getElementById('dock-sub').textContent = `${state.teamNames[0]} ${d0 >= 0 ? '+' : ''}${d0} · ${state.teamNames[1]} ${d1 >= 0 ? '+' : ''}${d1}`;
+    dockBtn.disabled = false;
+    dockBtn.textContent = isEditing ? `Save Round ${rIdx + 1}` : `Score Round ${rIdx + 1}`;
+  }
+
+  function renderScorecard() {
+    const data = computeTotals();
+    renderTeamHero('sc-scoreboard-hero', data.totals, null);
+    const elapsed = getGameElapsedMs();
+    document.getElementById('sc-progress').innerHTML = `${state.rounds.length} round${state.rounds.length === 1 ? '' : 's'}${elapsed !== null ? ` · <span id="standings-timer">${formatDuration(elapsed)}</span>` : ''}`;
+
+    const table = document.getElementById('score-table');
+    if (data.history.length === 0) {
+      table.innerHTML = `<tbody><tr><td style="padding:24px;color:var(--text-muted);">No rounds scored yet.</td></tr></tbody>`;
+      return;
+    }
+
+    const rows = data.history.map(h => {
+      const tObj = TRUMP_OPTIONS.find(t => t.id === h.round.trump) || TRUMP_OPTIONS[0];
+      const bidLbl = `${h.res.opt.short}${h.round.doubled ? ' ×2' : ''}`;
+      const d0 = h.res.deltas[0], d1 = h.res.deltas[1];
+      return `
+        <tr data-edit-round="${h.roundIdx}">
+          <td style="text-align:left;font-weight:800;">
+            R${h.roundIdx + 1}
+            ${h.round.durationMs !== null ? `<span class="round-time">${formatDuration(h.round.durationMs)}</span>` : ''}
+          </td>
+          <td style="text-align:left;">
+            <div style="font-weight:700;">${escapeHtml(state.players[h.round.bidderIdx])} · ${bidLbl}</div>
+            <div class="cell-sub"><span class="${tObj.cls}">${tObj.symbol}</span> ${tObj.label} · Took ${h.res.bidderTricks}/${TRICKS_PER_HAND}</div>
+          </td>
+          <td>
+            <div class="cell-total">${h.running[0]}</div>
+            <div class="cell-sub ${d0 >= 0 ? 'delta-good' : 'delta-bad'}">${d0 >= 0 ? '+' : ''}${d0}</div>
+          </td>
+          <td>
+            <div class="cell-total">${h.running[1]}</div>
+            <div class="cell-sub ${d1 >= 0 ? 'delta-good' : 'delta-bad'}">${d1 >= 0 ? '+' : ''}${d1}</div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    table.innerHTML = `
+      <thead>
+        <tr>
+          <th style="text-align:left;">Round</th>
+          <th style="text-align:left;">Bid &amp; Result</th>
+          <th>${escapeHtml(state.teamNames[0])}</th>
+          <th>${escapeHtml(state.teamNames[1])}</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    `;
+
+    table.querySelectorAll('[data-edit-round]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const idx = Number(tr.dataset.editRound);
+        state.editingRoundIdx = idx;
+        state.draft = sanitizeDraft(state.rounds[idx]);
+        state.tab = 'play';
+        saveState(); render();
+      });
+    });
+  }
+
+  function encodeStateCode() {
+    const json = JSON.stringify(state);
+    try {
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return 'HAUS1:' + btoa(bin);
+    } catch { return json; }
+  }
+
+  function decodeStateCode(raw) {
+    const s = String(raw || '').trim();
+    if (!s) throw new Error('Empty');
+    if (s.startsWith('HAUS1:')) {
+      const bin = atob(s.slice(6));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+    return JSON.parse(s);
+  }
+
+  function openModal(id) {
+    if (id === 'transfer-modal') {
+      document.getElementById('export-code').value = encodeStateCode();
+      document.getElementById('import-code').value = '';
+    }
+    document.getElementById(id).classList.add('open');
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  // Global events
+  document.getElementById('btn-theme').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); });
+  document.getElementById('btn-transfer').addEventListener('click', () => openModal('transfer-modal'));
+  document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.closeModal)));
+  document.querySelectorAll('.modal-backdrop').forEach(bd => bd.addEventListener('click', e => { if (e.target === bd) bd.classList.remove('open'); }));
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.tab !== 'setup' && !state.gameStarted) return;
+      state.tab = btn.dataset.tab; saveState(); render();
+    });
+  });
+
+  // Setup inputs
+  document.getElementById('team-a-name').addEventListener('input', e => { state.teamNames[0] = e.target.value || 'Team 1'; saveState(); });
+  document.getElementById('team-b-name').addEventListener('input', e => { state.teamNames[1] = e.target.value || 'Team 2'; saveState(); });
+  for (let i = 0; i < 4; i++) {
+    document.getElementById(`player-${i}-name`).addEventListener('input', e => {
+      state.players[i] = e.target.value || `Player ${i + 1}`; saveState();
+    });
+  }
+
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode; saveState(); renderSetup();
+    });
+  });
+
+  function startNewKeepNames() {
+    const now = Date.now();
+    state.rounds = [];
+    state.gameStarted = true;
+    state.gameStartedAt = now;
+    state.gameEndedAt = null;
+    state.currentRoundStartedAt = now;
+    state.editingRoundIdx = null;
+    state.draft = createDraft();
+    state.draft.bidderIdx = (getDealerIdx(0) + 1) % 4;
+    state.tab = 'play';
+    saveState(); render();
+  }
+
+  document.getElementById('btn-start-game').addEventListener('click', () => {
+    state.teamNames = state.teamNames.map((n, i) => (n || '').trim() || `Team ${i + 1}`);
+    state.players = state.players.map((n, i) => (n || '').trim() || `Player ${i + 1}`);
+    if (state.gameStarted && state.rounds.length > 0) { openModal('reset-modal'); return; }
+    startNewKeepNames();
+  });
+  document.getElementById('btn-resume-game').addEventListener('click', () => { state.tab = 'play'; saveState(); render(); });
+  document.getElementById('btn-reset-prompt').addEventListener('click', () => openModal('reset-modal'));
+  document.getElementById('btn-confirm-new-keep').addEventListener('click', () => { closeModal('reset-modal'); startNewKeepNames(); showToast('New Haus game started!'); });
+  document.getElementById('btn-confirm-clear-all').addEventListener('click', () => {
+    closeModal('reset-modal'); const k = state.theme; state = createDefaultState(); state.theme = k; saveState(); render(); showToast('All saved data cleared.');
+  });
+
+  document.getElementById('toggle-double').addEventListener('change', e => {
+    state.draft.doubled = e.target.checked; saveState(); renderPlay();
+  });
+
+  document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+    state.editingRoundIdx = null;
+    state.draft = createDraft();
+    state.draft.bidderIdx = (getDealerIdx(state.rounds.length) + 1) % 4;
+    saveState(); render();
+  });
+
+  document.getElementById('dock-action-btn').addEventListener('click', () => {
+    const now = Date.now();
+    if (state.editingRoundIdx !== null) {
+      const idx = state.editingRoundIdx;
+      state.rounds[idx] = { ...sanitizeDraft(state.draft), durationMs: state.rounds[idx].durationMs };
+      state.editingRoundIdx = null;
+      state.draft = createDraft();
+      state.draft.bidderIdx = (getDealerIdx(state.rounds.length) + 1) % 4;
+      showToast(`Round ${idx + 1} updated!`);
+    } else {
+      const started = state.currentRoundStartedAt || state.gameStartedAt || now;
+      state.rounds.push({ ...sanitizeDraft(state.draft), durationMs: Math.max(0, now - started) });
+      state.currentRoundStartedAt = now;
+      state.draft = createDraft();
+      state.draft.bidderIdx = (getDealerIdx(state.rounds.length) + 1) % 4;
+      showToast(`Round ${state.rounds.length} scored!`);
+    }
+
+    const totals = computeTotals();
+    if (totals.gameOver) {
+      if (state.gameEndedAt === null) state.gameEndedAt = now;
+      showToast('Game complete!');
+    } else {
+      state.gameEndedAt = null;
+    }
+
+    saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // Transfer
+  document.getElementById('btn-copy-code').addEventListener('click', () => {
+    const text = document.getElementById('export-code').value;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showToast('Game code copied!')).catch(() => fallbackCopy());
+    else fallbackCopy();
+  });
+  function fallbackCopy() {
+    document.getElementById('export-code').select();
+    try { document.execCommand('copy'); showToast('Game code copied!'); } catch { showToast('Copy manually from the box.'); }
+  }
+  document.getElementById('btn-download-json').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `haus-game-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); showToast('Backup downloaded.');
+  });
+  document.getElementById('btn-import-code').addEventListener('click', () => {
+    try { state = sanitizeState(decodeStateCode(document.getElementById('import-code').value)); saveState(); closeModal('transfer-modal'); render(); showToast('Game imported!'); }
+    catch { showToast('Invalid game code.'); }
+  });
+  document.getElementById('import-file').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try { state = sanitizeState(decodeStateCode(String(reader.result || ''))); saveState(); closeModal('transfer-modal'); render(); showToast('Game imported!'); }
+      catch { showToast('Could not read that file.'); }
+    };
+    reader.readAsText(f); e.target.value = '';
+  });
+
+  // Live timer
+  setInterval(() => {
+    if (!state.gameStarted || !state.gameStartedAt || state.gameEndedAt !== null) return;
+    const text = formatDuration(getGameElapsedMs());
+    const t1 = document.getElementById('live-game-timer');
+    if (t1) t1.textContent = text;
+    const t2 = document.getElementById('standings-timer');
+    if (t2) t2.textContent = text;
+  }, 1000);
+
+  render();
+})();
+</script>
+</body>
+</html>
