@@ -5,10 +5,12 @@ const ASSETS = [
   './five-crowns.html',
   './wizard.html',
   './hilo.html',
+  './haus.html',
   './manifest.json',
   './icons/five-crowns.jpg',
   './icons/wizard.jpg',
-  './icons/hilo.jpg'
+  './icons/hilo.jpg',
+  './icons/haus.jpg'
 ];
 
 self.addEventListener('install', (event) => {

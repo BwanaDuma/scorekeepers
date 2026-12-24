@@ -1,7 +1,7 @@
 {
   "name": "Game Night Scorekeepers",
   "short_name": "Scorekeepers",
-  "description": "Offline-ready card game scorekeepers — Five Crowns, Wizard, and HiLo.",
+  "description": "Offline-ready card game scorekeepers \u2014 Five Crowns, Wizard, and HiLo.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b111c",
@@ -19,6 +19,11 @@
     },
     {
       "src": "./icons/hilo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "./icons/haus.jpg",
       "sizes": "512x512",
       "type": "image/jpeg"
     }
