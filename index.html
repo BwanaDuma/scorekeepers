@@ -193,6 +193,23 @@
     letter-spacing: 0.02em;
   }
 
+  .ver-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  html[data-theme="light"] .ver-badge {
+    background: rgba(15, 23, 42, 0.05);
+  }
+
   .badge-ext {
     background: rgba(96, 165, 250, 0.14);
     color: #60a5fa;
@@ -241,7 +258,7 @@
       <div class="tile-icon">
         <img src="./icons/five-crowns.jpg" alt="Five Crowns icon">
       </div>
-      <h2 class="tile-name">Five Crowns</h2>
+      <h2 class="tile-name"><span>Five Crowns</span><span class="ver-badge">v1.0</span></h2>
       <p class="tile-meta">11 rounds (3s through Kings wild) with built-in card point helper. Lowest score wins.</p>
       <div class="tile-footer">
         <span class="badge">1–7 Players · Offline</span>
@@ -253,7 +270,7 @@
       <div class="tile-icon">
         <img src="./icons/wizard.jpg" alt="Wizard icon">
       </div>
-      <h2 class="tile-name">Wizard</h2>
+      <h2 class="tile-name"><span>Wizard</span><span class="ver-badge">v1.1</span></h2>
       <p class="tile-meta">60-card trick-taking scorekeeper with bid tracking, trump selector, and optional Hook rule.</p>
       <div class="tile-footer">
         <span class="badge">3–6 Players · Offline</span>
@@ -265,7 +282,7 @@
       <div class="tile-icon">
         <img src="./icons/hilo.jpg" alt="HiLo icon">
       </div>
-      <h2 class="tile-name">HiLo</h2>
+      <h2 class="tile-name"><span>HiLo</span><span class="ver-badge">v1.0</span></h2>
       <p class="tile-meta">56-card Rook scorekeeper with 19-round sequence, dealer hook rule, and trick counter.</p>
       <div class="tile-footer">
         <span class="badge">4–12 Players · Offline</span>

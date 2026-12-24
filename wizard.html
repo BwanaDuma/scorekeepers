@@ -690,6 +690,22 @@
     color: var(--text);
   }
 
+  .meta-chip.timer-chip {
+    font-variant-numeric: tabular-nums;
+    background: var(--info-soft);
+    border-color: color-mix(in srgb, var(--info) 40%, transparent);
+    color: var(--info);
+  }
+  .meta-chip.timer-chip strong { color: var(--info); }
+  .round-time {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+    margin-top: 1px;
+  }
+
   .meta-chip.hook-on {
     background: var(--accent-soft);
     border-color: color-mix(in srgb, var(--accent) 45%, transparent);
@@ -1604,7 +1620,9 @@
       currentRoundIdx: 0, // 0-indexed active frontier round
       editingRoundIdx: null, // null when playing frontier round
       phase: 'bid', // 'bid' | 'tricks'
-      rounds: [] // [{ bids: number[], tricks: number[], trump: string, bidsLocked: boolean, completed: boolean }]
+      gameStartedAt: null,
+      gameEndedAt: null,
+      rounds: [] // [{ bids: number[], tricks: number[], trump: string, bidsLocked: boolean, completed: boolean, roundStartedAt: number|null, durationMs: number|null }]
     };
   }
 
@@ -1635,6 +1653,8 @@
     base.forbiddenRule = Boolean(raw.forbiddenRule);
     base.startingDealerIdx = clampInt(raw.startingDealerIdx, 0, base.players.length - 1, 0);
     base.gameStarted = Boolean(raw.gameStarted);
+    base.gameStartedAt = (typeof raw.gameStartedAt === 'number' && Number.isFinite(raw.gameStartedAt)) ? raw.gameStartedAt : null;
+    base.gameEndedAt = (typeof raw.gameEndedAt === 'number' && Number.isFinite(raw.gameEndedAt)) ? raw.gameEndedAt : null;
 
     const total = getTotalRounds(base.players.length);
     base.currentRoundIdx = clampInt(raw.currentRoundIdx, 0, total, 0);
@@ -1663,6 +1683,8 @@
         base.rounds[i].trump = (cards === total) ? 'none' : validTrump;
         base.rounds[i].bidsLocked = Boolean(src.bidsLocked);
         base.rounds[i].completed = Boolean(src.completed);
+        base.rounds[i].roundStartedAt = (typeof src.roundStartedAt === 'number' && Number.isFinite(src.roundStartedAt)) ? src.roundStartedAt : null;
+        base.rounds[i].durationMs = (typeof src.durationMs === 'number' && Number.isFinite(src.durationMs) && src.durationMs >= 0) ? src.durationMs : null;
       }
     }
 
@@ -1696,7 +1718,9 @@
         tricks: Array(numPlayers).fill(0),
         trump: 'none',
         bidsLocked: false,
-        completed: false
+        completed: false,
+        roundStartedAt: null,
+        durationMs: null
       });
     }
     return arr;
@@ -1716,6 +1740,23 @@
     return order;
   }
 
+  function formatDuration(ms) {
+    if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return '—';
+    const totalSec = Math.floor(ms / 1000);
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (v) => String(v).padStart(2, '0');
+    if (hrs > 0) return `${hrs}:${pad(mins)}:${pad(secs)}`;
+    return `${mins}:${pad(secs)}`;
+  }
+
+  function getGameElapsedMs() {
+    if (!state.gameStartedAt) return null;
+    const end = state.gameEndedAt !== null ? state.gameEndedAt : Date.now();
+    return Math.max(0, end - state.gameStartedAt);
+  }
+
   function getRoundPoints(bid, tricks) {
     if (tricks === bid) return 20 + 10 * tricks;
     return -10 * Math.abs(bid - tricks);
@@ -1726,6 +1767,7 @@
     const totalRounds = getTotalRounds(n);
     const totals = Array(n).fill(0);
     const hits = Array(n).fill(0);
+    const bidSums = Array(n).fill(0);
     let completedCount = 0;
     const perRound = [];
 
@@ -1740,13 +1782,20 @@
           deltas[p] = pts;
           totals[p] += pts;
           running[p] = totals[p];
+          bidSums[p] += round.bids[p];
           if (round.bids[p] === round.tricks[p]) hits[p]++;
         }
       }
-      perRound.push({ deltas, running, completed: Boolean(round && round.completed) });
+      perRound.push({
+        deltas,
+        running,
+        completed: Boolean(round && round.completed),
+        durationMs: (round && typeof round.durationMs === 'number') ? round.durationMs : null
+      });
     }
 
-    return { totals, hits, completedCount, totalRounds, perRound };
+    const avgBids = bidSums.map(sum => completedCount > 0 ? (sum / completedCount) : null);
+    return { totals, hits, avgBids, completedCount, totalRounds, perRound };
   }
 
   function getTotalsBeforeRound(roundIdx) {
@@ -1919,7 +1968,7 @@
       winnerBanner.classList.remove('hidden');
       winnerBanner.innerHTML = `
         <h2>${winners.length > 1 ? 'Tie Game!' : `${escapeHtml(winners[0])} Wins!`}</h2>
-        <p>${escapeHtml(winners.join(' & '))} finished with <strong>${topScore}</strong> points across ${totalRounds} rounds.</p>
+        <p>${escapeHtml(winners.join(' & '))} finished with <strong>${topScore}</strong> points across ${totalRounds} rounds${getGameElapsedMs() !== null ? ` in <strong>${formatDuration(getGameElapsedMs())}</strong>` : ''}.</p>
         <div class="btn-row" style="justify-content: center;">
           <button type="button" class="btn btn-primary btn-sm" id="btn-banner-scorecard">View Scorecard</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-banner-new">New Game</button>
@@ -1994,6 +2043,7 @@
         ${state.forbiddenRule ? 'Hook Rule: ON' : 'Standard Bidding'}
       </span>
       <span class="meta-chip">Trump: <strong class="${trumpObj.cls}">${trumpObj.symbol} ${trumpObj.label}</strong></span>
+      ${state.gameStartedAt !== null ? `<span class="meta-chip timer-chip" title="Game timer">⏱ <strong id="live-game-timer">${formatDuration(getGameElapsedMs())}</strong></span>` : ''}
     `;
 
     // Trump row
@@ -2239,11 +2289,12 @@
     const n = state.players.length;
     const data = computeCumulativeData();
 
-    document.getElementById('standings-progress').textContent =
-      `${data.completedCount} / ${data.totalRounds} rounds`;
+    const elapsed = getGameElapsedMs();
+    document.getElementById('standings-progress').innerHTML =
+      `${data.completedCount} / ${data.totalRounds} rounds${elapsed !== null ? ` · <span id="standings-timer">${formatDuration(elapsed)}</span>` : ''}`;
 
     const ranked = state.players
-      .map((name, idx) => ({ name, idx, score: data.totals[idx], hits: data.hits[idx] }))
+      .map((name, idx) => ({ name, idx, score: data.totals[idx], hits: data.hits[idx], avgBid: data.avgBids[idx] }))
       .sort((a, b) => b.score - a.score || b.hits - a.hits);
 
     const lbEl = document.getElementById('leaderboard-list');
@@ -2260,7 +2311,7 @@
             <span class="lb-rank">${displayRank}</span>
             <div style="min-width:0;">
               <div class="lb-name">${escapeHtml(p.name)}</div>
-              <div class="lb-hits">${p.hits} exact hit${p.hits === 1 ? '' : 's'}</div>
+              <div class="lb-hits">${p.hits} exact hit${p.hits === 1 ? '' : 's'}${p.avgBid !== null ? ` · Avg bid ${p.avgBid.toFixed(1)}` : ''}</div>
             </div>
           </div>
           <div class="lb-score">${p.score}</div>
@@ -2299,6 +2350,7 @@
           <td class="round-col">
             R${r + 1}
             <span style="font-size:0.75rem; margin-left:4px;" class="${trump.cls}">${trump.symbol === '—' ? '' : trump.symbol}</span>
+            ${info.completed && info.durationMs !== null ? `<span class="round-time">${formatDuration(info.durationMs)}</span>` : ''}
           </td>
           ${cells}
         </tr>
@@ -2522,8 +2574,12 @@
   });
 
   function startFreshGameKeepPlayers() {
+    const now = Date.now();
     state.rounds = buildEmptyRounds(state.players.length);
     state.gameStarted = true;
+    state.gameStartedAt = now;
+    state.gameEndedAt = null;
+    state.rounds[0].roundStartedAt = now;
     state.currentRoundIdx = 0;
     state.editingRoundIdx = null;
     state.phase = 'bid';
@@ -2608,6 +2664,11 @@
         showToast(`Tricks must add up to ${cardsDealt}.`);
         return;
       }
+      const now = Date.now();
+      if (state.editingRoundIdx === null && round.durationMs === null) {
+        const started = round.roundStartedAt || state.gameStartedAt || now;
+        round.durationMs = Math.max(0, now - started);
+      }
       round.completed = true;
       if (state.editingRoundIdx !== null) {
         state.editingRoundIdx = null;
@@ -2615,10 +2676,14 @@
         showToast(`Round ${rIdx + 1} updated!`);
       } else if (rIdx + 1 < totalRounds) {
         state.currentRoundIdx = rIdx + 1;
+        if (state.rounds[rIdx + 1].roundStartedAt === null) {
+          state.rounds[rIdx + 1].roundStartedAt = now;
+        }
         state.phase = 'bid';
         showToast(`Round ${rIdx + 1} scored!`);
       } else {
         state.currentRoundIdx = totalRounds;
+        if (state.gameEndedAt === null) state.gameEndedAt = now;
         state.phase = 'bid';
         showToast('Game complete!');
       }
@@ -2678,6 +2743,17 @@
     reader.readAsText(file);
     e.target.value = '';
   });
+
+  // Live timer ticker (updates displayed clock every second while game is active)
+  function tickLiveTimers() {
+    if (!state.gameStarted || !state.gameStartedAt || state.gameEndedAt !== null) return;
+    const text = formatDuration(getGameElapsedMs());
+    const playTimer = document.getElementById('live-game-timer');
+    if (playTimer) playTimer.textContent = text;
+    const scTimer = document.getElementById('standings-timer');
+    if (scTimer) scTimer.textContent = text;
+  }
+  setInterval(tickLiveTimers, 1000);
 
   // Initial render
   render();
