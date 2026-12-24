@@ -272,6 +272,56 @@
   .meta-chip.hook-chip { background: var(--bad-soft); border-color: color-mix(in srgb, var(--bad) 45%, transparent); color: var(--bad); }
   .meta-chip.hook-chip strong { color: var(--bad); }
 
+  .trump-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .trump-label {
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 4px;
+  }
+  .trump-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .trump-btn.active {
+    background: var(--surface-3);
+    border-color: var(--accent);
+    color: var(--text);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .color-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-none { background: transparent; border: 2px solid var(--text-dim); }
+  .dot-red { background: #ef4444; }
+  .dot-black { background: #1e293b; border: 1.5px solid #cbd5e1; }
+  html[data-theme="light"] .dot-black { background: #0f172a; border: 1.5px solid #0f172a; }
+  .dot-green { background: #22c55e; }
+  .dot-yellow { background: #eab308; }
+
   .phase-bar {
     display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px;
     background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 12px;
@@ -518,6 +568,7 @@
       <div class="round-banner">
         <h2 class="round-heading" id="round-heading">Round 1 of 19</h2>
         <div class="round-meta" id="round-meta"></div>
+        <div class="trump-row" id="trump-row"></div>
       </div>
 
       <div class="phase-bar" role="tablist" aria-label="Round phase">
@@ -622,6 +673,13 @@
   const TOTAL_ROUNDS = 19;
   const MIN_PLAYERS = 4;
   const MAX_PLAYERS = 12;
+  const TRUMP_COLORS = [
+    { id: 'none', label: 'Not set', dot: 'dot-none' },
+    { id: 'red', label: 'Red', dot: 'dot-red' },
+    { id: 'black', label: 'Black', dot: 'dot-black' },
+    { id: 'green', label: 'Green', dot: 'dot-green' },
+    { id: 'yellow', label: 'Yellow', dot: 'dot-yellow' }
+  ];
 
   function getRoundSequence(numPlayers) {
     const maxCards = Math.min(10, Math.floor(DECK_SIZE / numPlayers));
@@ -637,6 +695,7 @@
     return Array.from({ length: TOTAL_ROUNDS }, () => ({
       bids: Array(numPlayers).fill(0),
       tricks: Array(numPlayers).fill(0),
+      trump: 'none',
       bidsLocked: false,
       completed: false
     }));
@@ -703,6 +762,7 @@
           base.rounds[i].bids[p] = clampInt(bids[p], 0, max, 0);
           base.rounds[i].tricks[p] = clampInt(tricks[p], 0, max, 0);
         }
+        base.rounds[i].trump = TRUMP_COLORS.some(t => t.id === src.trump) ? src.trump : 'none';
         base.rounds[i].bidsLocked = Boolean(src.bidsLocked);
         base.rounds[i].completed = Boolean(src.completed);
       }
@@ -828,7 +888,7 @@
       const done = state.rounds.filter(r => r.completed).length;
       sub.textContent = `${state.players.length} players · ${done}/19 rounds · Hook ON`;
     } else {
-      sub.textContent = '56-Card Rook Scorekeeper';
+      sub.textContent = '56-Card Rook Scorekeeper · v1.1';
     }
 
     ['setup', 'play', 'scorecard'].forEach(t => {
@@ -959,11 +1019,29 @@
 
     // Round header
     document.getElementById('round-heading').textContent = `Round ${rIdx + 1} of 19 · ${cardsDealt} Card${cardsDealt === 1 ? '' : 's'}`;
+    const trumpObj = TRUMP_COLORS.find(t => t.id === round.trump) || TRUMP_COLORS[0];
     document.getElementById('round-meta').innerHTML = `
       <span class="meta-chip">Dealer: <strong>${escapeHtml(state.players[dealerIdx])}</strong></span>
       <span class="meta-chip lead-chip">Leads Trick 1: <strong>${escapeHtml(state.players[leaderInfo.playerIdx])}</strong> (${leaderInfo.bid})</span>
+      <span class="meta-chip">Trump: <span class="color-dot ${trumpObj.dot}"></span> <strong>${trumpObj.label}</strong></span>
       ${forbiddenBid !== null ? `<span class="meta-chip hook-chip">Dealer can't bid: <strong>${forbiddenBid}</strong></span>` : ''}
     `;
+
+    const trumpRow = document.getElementById('trump-row');
+    trumpRow.innerHTML = `<span class="trump-label">Trump Color</span>` +
+      TRUMP_COLORS.map(t => `
+        <button type="button" class="trump-btn ${round.trump === t.id ? 'active' : ''}" data-trump-color="${t.id}">
+          <span class="color-dot ${t.dot}"></span>
+          <span>${t.label}</span>
+        </button>
+      `).join('');
+    trumpRow.querySelectorAll('[data-trump-color]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        round.trump = btn.dataset.trumpColor;
+        saveState();
+        renderPlay();
+      });
+    });
 
     document.getElementById('phase-btn-bid').classList.toggle('active', state.phase === 'bid');
     document.getElementById('phase-btn-tricks').classList.toggle('active', state.phase === 'tricks');
@@ -1161,7 +1239,9 @@
         const exact = round.bids[p] === round.tricks[p];
         return `<td><div class="cell-total">${info.running[p]}</div><div class="cell-detail">B${round.bids[p]}/T${round.tricks[p]} · <span class="cell-delta ${exact ? 'delta-good' : 'delta-bad'}">+${info.deltas[p]}</span></div></td>`;
       }).join('');
-      rows += `<tr class="${info.completed ? 'completed-row' : ''} ${isCurr ? 'current-row' : ''}" data-edit-round="${r}"><td class="round-col">R${r + 1} <span style="font-size:0.7rem;color:var(--text-dim);">(${info.cards})</span></td>${cells}</tr>`;
+      const tObj = TRUMP_COLORS.find(t => t.id === round.trump) || TRUMP_COLORS[0];
+      const tDot = tObj.id !== 'none' ? ` <span class="color-dot ${tObj.dot}" style="width:9px;height:9px;vertical-align:middle;" title="Trump: ${tObj.label}"></span>` : '';
+      rows += `<tr class="${info.completed ? 'completed-row' : ''} ${isCurr ? 'current-row' : ''}" data-edit-round="${r}"><td class="round-col">R${r + 1}${tDot} <span style="font-size:0.7rem;color:var(--text-dim);">(${info.cards})</span></td>${cells}</tr>`;
     }
 
     const table = document.getElementById('score-table');
