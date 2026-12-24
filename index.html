@@ -230,10 +230,63 @@
     color: var(--text-muted);
   }
 
+  /* Update Available Banner */
+  .update-banner {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--accent);
+    color: #161103;
+    font-size: 0.88rem;
+    font-weight: 700;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  }
+  .update-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .ub-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+    border: none;
+  }
+  .ub-btn-primary {
+    background: #161103;
+    color: #fef3c7;
+  }
+  .ub-btn-ghost {
+    background: rgba(22, 17, 3, 0.14);
+    color: #161103;
+  }
+  .footer-version {
+    margin-top: 8px;
+    font-size: 0.74rem;
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+  }
+
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
+<div class="update-banner hidden" id="update-banner" role="status" aria-live="polite">
+  <span>A new update is available.</span>
+  <div class="update-banner-actions">
+    <button type="button" class="ub-btn ub-btn-ghost" id="btn-update-later">Later</button>
+    <button type="button" class="ub-btn ub-btn-primary" id="btn-update-now">Update now</button>
+  </div>
+</div>
 <div class="wrap">
   <header class="header">
     <div class="title-group">
@@ -304,7 +357,8 @@
   </main>
 
   <footer class="footer">
-    Tip: On Android Chrome, tap <strong>⋮ → Add to Home screen</strong> to install this hub like an app.
+    <div>Tip: On Android Chrome, tap <strong>⋮ → Add to Home screen</strong> to install this hub like an app.</div>
+    <div class="footer-version" id="app-version">App v8</div>
   </footer>
 </div>
 
@@ -332,8 +386,72 @@
     apply();
   });
 
+  // Service Worker registration with automatic update detection & prompt
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    let waitingWorker = null;
+    let refreshing = false;
+
+    const banner = document.getElementById('update-banner');
+    const verEl = document.getElementById('app-version');
+
+    function showUpdateBanner(worker) {
+      waitingWorker = worker;
+      banner.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-update-later').addEventListener('click', () => {
+      banner.classList.add('hidden');
+    });
+
+    document.getElementById('btn-update-now').addEventListener('click', () => {
+      if (waitingWorker) {
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      } else {
+        location.reload();
+      }
+    });
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      location.reload();
+    });
+
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'VERSION' && verEl) {
+        verEl.textContent = 'App ' + event.data.version;
+      }
+    });
+
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      // Ask active worker for its version
+      const active = reg.active || navigator.serviceWorker.controller;
+      if (active) active.postMessage({ type: 'GET_VERSION' });
+
+      // If an update is already waiting, show banner right away
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        showUpdateBanner(reg.waiting);
+      }
+
+      // Listen for newly discovered updates
+      reg.addEventListener('updatefound', () => {
+        const newWorker = reg.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            showUpdateBanner(newWorker);
+          }
+        });
+      });
+
+      // Automatically check for updates on load and when returning to the app
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update().catch(() => {});
+        }
+      });
+    }).catch(() => {});
   }
 
   apply();
