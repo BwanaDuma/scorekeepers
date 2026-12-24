@@ -1,4 +1,4 @@
-const CACHE_NAME = 'scorekeepers-v7';
+const CACHE_NAME = 'scorekeepers-v8';
 const ASSETS = [
   './',
   './index.html',
