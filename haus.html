@@ -251,6 +251,90 @@
   .winner-banner h2 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 900; color: var(--accent); }
   .winner-banner p { margin: 0 0 14px; font-size: 0.92rem; color: var(--text-muted); }
 
+  /* Bidding Turn Tracker */
+  .bid-turn-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  @media (min-width: 600px) {
+    .bid-turn-list { grid-template-columns: repeat(4, 1fr); }
+  }
+  .bid-seat-card {
+    padding: 9px 10px;
+    border-radius: 11px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .bid-seat-card.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .bid-seat-card.winner {
+    border-color: var(--good);
+    background: var(--good-soft);
+  }
+  .bid-seat-name {
+    font-size: 0.86rem;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bid-seat-role {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .bid-seat-action {
+    font-size: 0.78rem;
+    font-weight: 800;
+    margin-top: 2px;
+    color: var(--text);
+  }
+  .bid-seat-action.passed { color: var(--text-dim); }
+  .bid-seat-action.high { color: var(--good); }
+  .stuck-banner {
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--bad-soft);
+    border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent);
+    color: var(--bad);
+    font-size: 0.84rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .bid-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .pass-btn {
+    min-width: 78px;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-strong);
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .pass-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .bid-btn:disabled {
+    opacity: 0.32;
+    cursor: not-allowed;
+  }
+
   /* Hand Entry Controls */
   .section-label {
     font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
@@ -369,7 +453,7 @@
       </div>
       <div class="brand-text">
         <div class="brand-title">Haus</div>
-        <div class="brand-sub" id="header-sub">4-Player Team Scorekeeper</div>
+        <div class="brand-sub" id="header-sub">4-Player Team Scorekeeper · v1.1</div>
       </div>
     </div>
     <div class="topbar-actions">
@@ -463,6 +547,7 @@
               <li><strong>Bids 4–8:</strong> Make your bid (or more) to earn <strong>+tricks taken</strong>. Fall short and go <strong>−bid</strong>.</li>
               <li><strong>Ace Haus (12 pts):</strong> No trump, Aces high. Outbids 8. Take all 8 tricks for <strong>+12</strong>, else <strong>−12</strong>.</li>
               <li><strong>Haus (16 pts):</strong> Outbids Ace Haus. Take all 8 tricks for <strong>+16</strong>, else <strong>−16</strong>.</li>
+              <li><strong>Passing &amp; Stuck Dealer:</strong> Bidding starts left of the dealer. Players may <strong>Pass</strong> or bid higher; if everyone passes, the dealer is <strong>stuck for 4</strong> (unless they bid higher).</li>
               <li><strong>Dealer Double:</strong> Only the dealer may double Ace Haus (<strong>±24</strong>) or Haus (<strong>±32</strong>).</li>
               <li><strong>Defending team:</strong> Always scores <strong>+1 point per trick</strong> they take.</li>
             </ul>
@@ -494,12 +579,22 @@
         <div class="round-meta" id="round-meta"></div>
       </div>
 
-      <div class="card">
-        <div class="section-label">1. Winning Bidder</div>
-        <div class="bidder-grid" id="bidder-grid"></div>
+      <div class="card" id="bidding-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <div class="section-label" style="margin:0;">1. Bidding Around the Table</div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-bids" style="min-height:30px;padding:0 10px;font-size:0.75rem;">Reset Bids</button>
+        </div>
+        <div class="bid-turn-list" id="bid-turn-list"></div>
+        <div class="stuck-banner hidden" id="stuck-banner"></div>
+        <div id="active-bid-controls"></div>
+        <div id="manual-bid-override" class="hidden" style="margin-top:8px;padding-top:10px;border-top:1px solid var(--border);">
+          <div class="section-label" style="margin-bottom:6px;">Winning Bidder &amp; Bid (tap Reset Bids to re-run turns)</div>
+          <div class="bidder-grid" id="bidder-grid"></div>
+          <div class="bid-pills" id="bid-pills"></div>
+        </div>
+      </div>
 
-        <div class="section-label">2. Winning Bid (min 4)</div>
-        <div class="bid-pills" id="bid-pills"></div>
+      <div class="card" id="scoring-card">
 
         <div class="double-row" id="double-row">
           <div class="double-info">
@@ -512,10 +607,10 @@
           </label>
         </div>
 
-        <div class="section-label">3. Trump Suit</div>
+        <div class="section-label">2. Trump Suit</div>
         <div class="trump-row" id="trump-row"></div>
 
-        <div class="section-label" id="tricks-label">4. Tricks Taken by Bidding Team</div>
+        <div class="section-label" id="tricks-label">3. Tricks Taken by Bidding Team</div>
         <div class="tricks-grid" id="tricks-grid"></div>
 
         <div class="outcome-preview" id="outcome-preview"></div>
@@ -633,7 +728,10 @@
       bidType: '4',
       doubled: false,
       trump: 'spades',
-      bidderTricks: 4
+      bidderTricks: 4,
+      bidTurns: [], // [{ playerIdx, action: 'pass'|'bid', bidType?: string }]
+      bidComplete: false,
+      stuckDealer: false
     };
   }
 
@@ -683,6 +781,15 @@
       ? 'none'
       : (TRUMP_OPTIONS.some(t => t.id === d.trump) ? d.trump : 'spades');
     base.bidderTricks = clampInt(d.bidderTricks, 0, TRICKS_PER_HAND, 4);
+    base.bidTurns = Array.isArray(d.bidTurns)
+      ? d.bidTurns.slice(0, 4).filter(t => t && typeof t === 'object').map(t => ({
+          playerIdx: clampInt(t.playerIdx, 0, 3, 0),
+          action: t.action === 'bid' ? 'bid' : 'pass',
+          bidType: BID_OPTIONS.some(b => b.id === t.bidType) ? t.bidType : '4'
+        }))
+      : [];
+    base.bidComplete = Boolean(d.bidComplete);
+    base.stuckDealer = Boolean(d.stuckDealer);
     return base;
   }
 
@@ -759,6 +866,25 @@
 
   function getBidOption(bidType) {
     return BID_OPTIONS.find(b => b.id === bidType) || BID_OPTIONS[0];
+  }
+
+  function getBidRank(bidType) {
+    return BID_OPTIONS.findIndex(b => b.id === bidType);
+  }
+
+  function getBiddingOrder(dealerIdx) {
+    return [(dealerIdx + 1) % 4, (dealerIdx + 2) % 4, (dealerIdx + 3) % 4, dealerIdx];
+  }
+
+  function getHighestBidFromTurns(turns) {
+    let best = null;
+    turns.forEach(t => {
+      if (t.action !== 'bid') return;
+      if (!best || getBidRank(t.bidType) > getBidRank(best.bidType)) {
+        best = t;
+      }
+    });
+    return best;
   }
 
   function scoreHand(round) {
@@ -945,7 +1071,107 @@
       ${elapsed !== null ? `<span class="meta-chip timer-chip">⏱ <strong id="live-game-timer">${formatDuration(elapsed)}</strong></span>` : ''}
     `;
 
-    // Bidder buttons
+    // Turn-by-turn bidding tracker (left of dealer -> dealer)
+    const bidOrder = getBiddingOrder(dealerIdx);
+    const turns = Array.isArray(draft.bidTurns) ? draft.bidTurns : [];
+    const currentHigh = getHighestBidFromTurns(turns);
+    const currentHighRank = currentHigh ? getBidRank(currentHigh.bidType) : -1;
+    const isBiddingDone = draft.bidComplete || turns.length >= 4;
+    const activeTurnPos = turns.length;
+    const activeBidderIdx = !isBiddingDone ? bidOrder[activeTurnPos] : null;
+    const allThreePassed = !isBiddingDone && activeTurnPos === 3 && !currentHigh;
+
+    const btl = document.getElementById('bid-turn-list');
+    btl.innerHTML = bidOrder.map((pIdx, pos) => {
+      const turn = turns[pos];
+      const isActive = !isBiddingDone && pos === activeTurnPos;
+      const isWinner = isBiddingDone && draft.bidderIdx === pIdx;
+      const role = pIdx === dealerIdx ? 'Dealer' : `Turn ${pos + 1}`;
+      let actHtml = '<span class="bid-seat-action passed">Waiting</span>';
+      if (turn) {
+        if (turn.action === 'pass') {
+          actHtml = '<span class="bid-seat-action passed">Passed</span>';
+        } else {
+          const bo = getBidOption(turn.bidType);
+          actHtml = `<span class="bid-seat-action high">${bo.short}${isWinner && draft.stuckDealer ? ' (Stuck)' : ''}</span>`;
+        }
+      } else if (isActive) {
+        actHtml = `<span class="bid-seat-action">${allThreePassed ? 'Stuck! (min 4)' : 'Bidding...'}</span>`;
+      } else if (isWinner && turns.length === 0) {
+        const bo = getBidOption(draft.bidType);
+        actHtml = `<span class="bid-seat-action high">${bo.short}</span>`;
+      }
+      return `
+        <div class="bid-seat-card ${isActive ? 'active' : ''} ${isWinner ? 'winner' : ''}">
+          <div class="bid-seat-name">${escapeHtml(state.players[pIdx])}</div>
+          <div class="bid-seat-role">${role} · ${escapeHtml(state.teamNames[getTeamOfPlayer(pIdx)])}</div>
+          ${actHtml}
+        </div>
+      `;
+    }).join('');
+
+    const stuckBanner = document.getElementById('stuck-banner');
+    if (allThreePassed) {
+      stuckBanner.classList.remove('hidden');
+      stuckBanner.textContent = `Everyone passed — ${state.players[dealerIdx]} (Dealer) is stuck for 4, or may bid higher!`;
+    } else if (isBiddingDone && draft.stuckDealer) {
+      stuckBanner.classList.remove('hidden');
+      stuckBanner.textContent = `Dealer ${state.players[dealerIdx]} was stuck for ${getBidOption(draft.bidType).short}.`;
+    } else {
+      stuckBanner.classList.add('hidden');
+    }
+
+    const abc = document.getElementById('active-bid-controls');
+    if (!isBiddingDone) {
+      const pName = escapeHtml(state.players[activeBidderIdx]);
+      const minNote = currentHigh
+        ? `Must beat ${getBidOption(currentHigh.bidType).label} or Pass.`
+        : (allThreePassed ? `Dealer must bid at least 4.` : `Pass or bid 4 or higher.`);
+      abc.innerHTML = `
+        <div class="section-label" style="margin-bottom:6px;">${pName}’s Turn — ${minNote}</div>
+        <div class="bid-action-row">
+          <button type="button" class="pass-btn" id="btn-turn-pass" ${allThreePassed ? 'disabled' : ''}>Pass</button>
+          ${BID_OPTIONS.map(b => {
+            const rank = getBidRank(b.id);
+            const allowed = rank > currentHighRank;
+            return `<button type="button" class="bid-btn ${b.special ? 'special' : ''}" data-turn-bid="${b.id}" ${allowed ? '' : 'disabled'}>${b.label}</button>`;
+          }).join('')}
+        </div>
+      `;
+      const passBtn = abc.querySelector('#btn-turn-pass');
+      if (passBtn) {
+        passBtn.addEventListener('click', () => {
+          if (allThreePassed) return;
+          draft.bidTurns.push({ playerIdx: activeBidderIdx, action: 'pass' });
+          saveState(); renderPlay();
+        });
+      }
+      abc.querySelectorAll('[data-turn-bid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const bId = btn.dataset.turnBid;
+          draft.bidTurns.push({ playerIdx: activeBidderIdx, action: 'bid', bidType: bId });
+          if (activeTurnPos === 3) {
+            const win = getHighestBidFromTurns(draft.bidTurns);
+            if (win) {
+              draft.bidderIdx = win.playerIdx;
+              draft.bidType = win.bidType;
+              draft.stuckDealer = allThreePassed;
+              draft.bidComplete = true;
+              draft.doubled = false;
+              draft.trump = win.bidType === 'ace_haus' ? 'none' : (draft.trump === 'none' ? 'spades' : draft.trump);
+            }
+          }
+          saveState(); renderPlay();
+        });
+      });
+    } else {
+      abc.innerHTML = '';
+    }
+
+    // Show manual override / edit controls once bidding is complete
+    document.getElementById('manual-bid-override').classList.toggle('hidden', !isBiddingDone);
+
+    // Bidder buttons (manual override after bidding completes)
     const bg = document.getElementById('bidder-grid');
     bg.innerHTML = state.players.map((p, i) => `
       <button type="button" class="choice-pill ${draft.bidderIdx === i ? 'active' : ''}" data-bidder="${i}">
@@ -960,7 +1186,7 @@
       });
     });
 
-    // Bid pills
+    // Bid pills (manual override)
     const bp = document.getElementById('bid-pills');
     bp.innerHTML = BID_OPTIONS.map(b => `
       <button type="button" class="bid-btn ${b.special ? 'special' : ''} ${draft.bidType === b.id ? 'active' : ''}" data-bid-type="${b.id}">${b.label}</button>
@@ -1036,10 +1262,17 @@
 
     // Dock
     const dockBtn = document.getElementById('dock-action-btn');
-    document.getElementById('dock-main').textContent = isEditing ? `Update Round ${rIdx + 1}` : `Round ${rIdx + 1} · ${preview.opt.short}${draft.doubled ? ' ×2' : ''}`;
-    document.getElementById('dock-sub').textContent = `${state.teamNames[0]} ${d0 >= 0 ? '+' : ''}${d0} · ${state.teamNames[1]} ${d1 >= 0 ? '+' : ''}${d1}`;
-    dockBtn.disabled = false;
-    dockBtn.textContent = isEditing ? `Save Round ${rIdx + 1}` : `Score Round ${rIdx + 1}`;
+    if (!isBiddingDone && !isEditing) {
+      document.getElementById('dock-main').textContent = `Bidding: ${turns.length} / 4 turns`;
+      document.getElementById('dock-sub').textContent = allThreePassed ? `Dealer ${state.players[dealerIdx]} is stuck for 4` : `Waiting on ${state.players[activeBidderIdx]}`;
+      dockBtn.disabled = true;
+      dockBtn.textContent = 'Finish Bidding First';
+    } else {
+      document.getElementById('dock-main').textContent = isEditing ? `Update Round ${rIdx + 1}` : `Round ${rIdx + 1} · ${preview.opt.short}${draft.doubled ? ' ×2' : ''}`;
+      document.getElementById('dock-sub').textContent = `${state.teamNames[0]} ${d0 >= 0 ? '+' : ''}${d0} · ${state.teamNames[1]} ${d1 >= 0 ? '+' : ''}${d1}`;
+      dockBtn.disabled = false;
+      dockBtn.textContent = isEditing ? `Save Round ${rIdx + 1}` : `Score Round ${rIdx + 1}`;
+    }
   }
 
   function renderScorecard() {
@@ -1097,6 +1330,7 @@
         const idx = Number(tr.dataset.editRound);
         state.editingRoundIdx = idx;
         state.draft = sanitizeDraft(state.rounds[idx]);
+        state.draft.bidComplete = true;
         state.tab = 'play';
         saveState(); render();
       });
@@ -1189,6 +1423,14 @@
     closeModal('reset-modal'); const k = state.theme; state = createDefaultState(); state.theme = k; saveState(); render(); showToast('All saved data cleared.');
   });
 
+  document.getElementById('btn-reset-bids').addEventListener('click', () => {
+    state.draft.bidTurns = [];
+    state.draft.bidComplete = false;
+    state.draft.stuckDealer = false;
+    state.draft.doubled = false;
+    saveState(); renderPlay();
+  });
+
   document.getElementById('toggle-double').addEventListener('change', e => {
     state.draft.doubled = e.target.checked; saveState(); renderPlay();
   });
@@ -1202,6 +1444,10 @@
 
   document.getElementById('dock-action-btn').addEventListener('click', () => {
     const now = Date.now();
+    if (!state.draft.bidComplete && state.editingRoundIdx === null) {
+      showToast('Finish all 4 bidding turns first.');
+      return;
+    }
     if (state.editingRoundIdx !== null) {
       const idx = state.editingRoundIdx;
       state.rounds[idx] = { ...sanitizeDraft(state.draft), durationMs: state.rounds[idx].durationMs };
