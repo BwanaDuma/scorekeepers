@@ -453,7 +453,7 @@
       </div>
       <div class="brand-text">
         <div class="brand-title">Haus</div>
-        <div class="brand-sub" id="header-sub">4-Player Team Scorekeeper · v1.1</div>
+        <div class="brand-sub" id="header-sub">4-Player Team Scorekeeper · v1.2</div>
       </div>
     </div>
     <div class="topbar-actions">
@@ -887,6 +887,22 @@
     return best;
   }
 
+  function finalizeBiddingIfDone(draft, stuckFlag) {
+    if (!draft || !Array.isArray(draft.bidTurns) || draft.bidTurns.length < 4) return false;
+    const win = getHighestBidFromTurns(draft.bidTurns);
+    if (!win) return false;
+    draft.bidderIdx = win.playerIdx;
+    draft.bidType = win.bidType;
+    draft.stuckDealer = Boolean(stuckFlag);
+    draft.bidComplete = true;
+    if (win.bidType === 'ace_haus') {
+      draft.trump = 'none';
+    } else if (draft.trump === 'none') {
+      draft.trump = 'spades';
+    }
+    return true;
+  }
+
   function scoreHand(round) {
     const opt = getBidOption(round.bidType);
     const bidderTeam = getTeamOfPlayer(round.bidderIdx);
@@ -1076,6 +1092,10 @@
     const turns = Array.isArray(draft.bidTurns) ? draft.bidTurns : [];
     const currentHigh = getHighestBidFromTurns(turns);
     const currentHighRank = currentHigh ? getBidRank(currentHigh.bidType) : -1;
+    if (!draft.bidComplete && turns.length >= 4) {
+      const onlyLastBid = turns.slice(0, 3).every(t => t.action === 'pass');
+      if (finalizeBiddingIfDone(draft, onlyLastBid)) saveState();
+    }
     const isBiddingDone = draft.bidComplete || turns.length >= 4;
     const activeTurnPos = turns.length;
     const activeBidderIdx = !isBiddingDone ? bidOrder[activeTurnPos] : null;
@@ -1143,6 +1163,10 @@
         passBtn.addEventListener('click', () => {
           if (allThreePassed) return;
           draft.bidTurns.push({ playerIdx: activeBidderIdx, action: 'pass' });
+          if (activeTurnPos === 3) {
+            draft.doubled = false;
+            finalizeBiddingIfDone(draft, false);
+          }
           saveState(); renderPlay();
         });
       }
@@ -1151,15 +1175,8 @@
           const bId = btn.dataset.turnBid;
           draft.bidTurns.push({ playerIdx: activeBidderIdx, action: 'bid', bidType: bId });
           if (activeTurnPos === 3) {
-            const win = getHighestBidFromTurns(draft.bidTurns);
-            if (win) {
-              draft.bidderIdx = win.playerIdx;
-              draft.bidType = win.bidType;
-              draft.stuckDealer = allThreePassed;
-              draft.bidComplete = true;
-              draft.doubled = false;
-              draft.trump = win.bidType === 'ace_haus' ? 'none' : (draft.trump === 'none' ? 'spades' : draft.trump);
-            }
+            draft.doubled = false;
+            finalizeBiddingIfDone(draft, allThreePassed);
           }
           saveState(); renderPlay();
         });
@@ -1444,9 +1461,11 @@
 
   document.getElementById('dock-action-btn').addEventListener('click', () => {
     const now = Date.now();
-    if (!state.draft.bidComplete && state.editingRoundIdx === null) {
-      showToast('Finish all 4 bidding turns first.');
-      return;
+    if (state.editingRoundIdx === null && !state.draft.bidComplete) {
+      if (!finalizeBiddingIfDone(state.draft, false)) {
+        showToast('Finish all 4 bidding turns first.');
+        return;
+      }
     }
     if (state.editingRoundIdx !== null) {
       const idx = state.editingRoundIdx;
